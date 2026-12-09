@@ -53,8 +53,8 @@ if (!globalThis.structuredClone) {
                 }
                 return new value.constructor(value);
             }
-            // 处理 DOMException（特殊内置对象）
-            if (value instanceof DOMException) {
+            // 处理 DOMException（特殊内置对象,老环境可能不存在）
+            if (typeof DOMException !== 'undefined' && value instanceof DOMException) {
                 return new DOMException(value.message, value.name);
             }
             // 处理 Error（保留错误类型和属性）

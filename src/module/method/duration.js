@@ -26,7 +26,7 @@ class duration{
             }else if(isNumber(param[0])){
                 _.value += param[0];
             }else if(isString(param[0])){
-                const match = param[0].match(/([+-])?(\d{1,2}):(\d{1,2}):?(\d{1,2})?/);
+                const match = param[0].match(/^([+-])?(\d{1,2}):(\d{1,2}):?(\d{1,2})?$/);
                 if(match){
                     const [all,sign='+',hour=0,minute=0,second=0] = match;
                     const item = {hour,minute,second};
@@ -57,7 +57,7 @@ class duration{
                 const value = _.value;
                 $[unit] = _.get(unit);
                 _.change(unit,-$[unit]);
-                if(_.value<0){ // 如果不够减，恢复
+                if(timevalue<0?_.value>0:_.value<0){ // 越过零点说明不够减,恢复
                     $[unit] = 0;
                     _.value = value;
                     _.#source = source;
@@ -101,23 +101,30 @@ class duration{
                 let timeValue = _.value;
                 let value = 0;
                 if(unit=='month'){
-                    let source_month = 12*(source.get('year')-1)+source.get('month');
-                    let target_month = 12*(target.get('year')-1)+target.get('month');
-                    value = source_month - target_month;
-                    if(value<0&&(source.get('day')>target.get('day')||source.get('day')==target.get('day')&&source.get('hour')>target.get('hour'))){
+                    let s = source.toObject();
+                    let t = target.toObject();
+                    value = (12*(s.year-1)+s.month) - (12*(t.year-1)+t.month);
+                    // 日及以内时间按字典序比较,不足整月的部分向零修正
+                    let sRest = s.day*8.64e7+s.hour*3.6e6+s.minute*6e4+s.second*1e3+s.millsecond;
+                    let tRest = t.day*8.64e7+t.hour*3.6e6+t.minute*6e4+t.second*1e3+t.millsecond;
+                    if(value<0&&sRest>tRest){
                         value+=1;
-                    }else if(value>0&&(source.get('day')<target.get('day')||source.get('day')==target.get('day')&&source.get('hour')<target.get('hour'))){
+                    }else if(value>0&&sRest<tRest){
                         value-=1;
                     }
                 }else if(unit=='year'){
-                    value = source.get('year') - target.get('year');
-                    if(value<0&&(source.get('month')>target.get('month')||source.get('month')==target.get('month')&&source.get('day')>target.get('day'))){
+                    let s = source.toObject();
+                    let t = target.toObject();
+                    value = s.year - t.year;
+                    let sRest = s.month*32*8.64e7+s.day*8.64e7+s.hour*3.6e6+s.minute*6e4+s.second*1e3+s.millsecond;
+                    let tRest = t.month*32*8.64e7+t.day*8.64e7+t.hour*3.6e6+t.minute*6e4+t.second*1e3+t.millsecond;
+                    if(value<0&&sRest>tRest){
                         value+=1;
-                    }else if(value>0&&(source.get('month')<target.get('month')||source.get('month')==target.get('month')&&source.get('day')<target.get('day'))){
+                    }else if(value>0&&sRest<tRest){
                         value-=1;
                     }
                 }else if(periodMap[unit]){
-                    value = ~~(timeValue/periodMap[unit]);
+                    value = Math.trunc(timeValue/periodMap[unit]);
                 }
                 return value;
             }else if(periodMap[unit]){
@@ -139,7 +146,7 @@ class duration{
         let _ = this
         if(isString(pattern)){
             let keys = [];
-            pattern.match(/Y+|M+|D+|H+|m+|s+|S+/g).forEach(function(sign){
+            (pattern.match(/Y+|M+|D+|H+|m+|s+|S+/g)||[]).forEach(function(sign){
                 let key = sign2key[sign[0]];
                 if(!keys.includes(key)){
                     keys.push(key);
@@ -170,6 +177,7 @@ class duration{
         }
     }
     countdown(callback = function(){},interval=1000){
+        interval = interval>0?interval:1000;
         let time = this.toObject().value;
         let lasttime = Date.now();
         const tick = typeof requestAnimationFrame!=='undefined' ? requestAnimationFrame: (fn)=>setTimeout(fn, interval);
@@ -219,7 +227,7 @@ export default function(datex,proto){
             let $ = duration.toObject();
             let isPast = $.value<0;
             let result = '';
-            let languageMap= datex.getLanguage();
+            let languageMap= this.getLanguage()||datex.getLanguage();
             const lang = this.getLanguageCode();
             const rtf = new Intl.RelativeTimeFormat(lang,{ numeric:'auto'});    // 输出可能使用更符合习惯的措辞，例如使用 "昨天" 而不是 "1天前"
             ['year','month','day','hour','minute','second'].forEach(function(unit){
@@ -238,6 +246,7 @@ export default function(datex,proto){
             return result;
         },
         countdown(callback = function(){},interval=1000){
+            interval = interval>0?interval:1000;
             const period = new duration(interval).toObject().value;
             const target = this.getTime();
             let lasttime = Date.now();
