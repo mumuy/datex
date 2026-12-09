@@ -1,6 +1,6 @@
 {
     "name": "datex.js",
-    "version": "1.0.34",
+    "version": "1.1.0",
     "description": "a datetime format library",
     "author": "HaoLe Zheng",
     "license": "MIT",
@@ -31,15 +31,15 @@
         "dist"
     ],
     "devDependencies": {
-        "@babel/core": "^8.0.1",
-        "@babel/plugin-transform-runtime": "^8.0.1",
-        "@babel/preset-env": "^8.0.2",
-        "@babel/runtime": "^8.0.0",
-        "@rollup/plugin-babel": "^7.1.0",
+        "@babel/core": "^8.1.5",
+        "@babel/plugin-transform-runtime": "^8.1.6",
+        "@babel/preset-env": "^8.1.5",
+        "@babel/runtime": "^8.1.5",
+        "@rollup/plugin-babel": "^7.2.0",
         "@rollup/plugin-node-resolve": "^16.0.3",
-        "@rollup/plugin-terser": "^1.0.0",
-        "rollup": "^4.63.1",
-        "tape": "^5.10.2"
+        "@rollup/plugin-terser": "^1.1.0",
+        "rollup": "^4.70.1",
+        "tape": "^5.11.0"
     },
     "scripts": {
         "test": "node test/index.js",

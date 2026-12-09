@@ -8,7 +8,7 @@ import structuredClone from './runtime/structuredClone.js';
 export default function(datex,proto){
     Object.assign(datex,{
         unix(timestamp){
-            return this.parse(~~(timestamp/1000));
+            return datex(Math.floor(timestamp*1000));
         }
     });
 
@@ -44,10 +44,10 @@ export default function(datex,proto){
             return this._date.getTime();
         },
         getUnix(){
-            return ~~(this._date.getTime()/1000);
+            return Math.floor(this._date.getTime()/1000);
         },
         clone(){
-            let clone = datex(this.getTime());
+            let clone = Object.create(Object.getPrototypeOf(this));
             return Object.assign(clone, structuredClone(this));
         },
         isValid(){
@@ -103,8 +103,13 @@ export default function(datex,proto){
             if(isString(pattern)){
                 let D = this._date;
                 let $ = this.toObject();
-                let match = D.toTimeString().match(/GMT([\+\-])(\d{2})(\d{2})/);
+                // 目标时区偏移(分钟,西正东负),由实例偏移量换算而非本地时区
+                let offsetMin = D.getTimezoneOffset() - this._offset/60000;
+                let offsetSign = offsetMin>0?'-':'+';
+                let offsetHH = (''+(~~(Math.abs(offsetMin)/60))).padStart(2,'0');
+                let offsetMM = (''+(Math.abs(offsetMin)%60)).padStart(2,'0');
                 let map = {
+                    'Y':''+$.year,
                     'YYYY':(''+$.year).padStart(4,'0'),
                     'YY':(''+($.year%100)).padStart(2,'0'),
                     'M':''+$.month,
@@ -114,19 +119,25 @@ export default function(datex,proto){
                     'm':''+$.minute,
                     's':''+$.second,
                     'S':''+(~~($.millsecond/100)),
-                    'SS':''+(~~($.millsecond/10)),
-                    'SSS':''+$.millsecond,
-                    'Z':match?match[1]+match[2]+':'+match[3]:'',
-                    'ZZ':match?match[1]+match[2]+match[3]:'',
+                    'SS':(''+(~~($.millsecond/10))).padStart(2,'0'),
+                    'SSS':(''+$.millsecond).padStart(3,'0'),
+                    'Z':offsetSign+offsetHH+':'+offsetMM,
+                    'ZZ':offsetSign+offsetHH+offsetMM,
                     'A':['AM','PM'][~~($.hour/12)],
                     'a':['am','pm'][~~($.hour/12)],
                     'X':$.timestamp,
-                    'x':~~($.timestamp/1000),
-                    'Q':''+(~~($.month/3)),
+                    'x':Math.floor($.timestamp/1000),
+                    'Q':''+(~~(($.month-1)/3)+1),
                     'W':$.week
                 };
                 return pattern.replace(/Y+|M+|Do|D+|H+|h+|m+|s+|S+|Z+|A|a|X|x|Q|W+/g,function(key){
-                    return map[key]||map[key[0]].padStart(key.length,'0')||'';
+                    if(map[key]!=null){
+                        return ''+map[key];
+                    }
+                    if(map[key[0]]!=null){
+                        return (''+map[key[0]]).padStart(key.length,'0');
+                    }
+                    return key;
                 });
             }else if(isFunction(pattern)){
                 return pattern(this.toObject())||'';

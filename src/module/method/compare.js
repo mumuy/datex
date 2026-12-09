@@ -9,12 +9,18 @@ export default function(datex,proto){
             if(params.length === 1&& isArray(params[0])){
                 params = params[0];
             }
+            if(!params.length){
+                return datex(new Date(''));
+            }
             params = params.map(time=>datex(time));
             return params.reduce((a,b)=>a.isBefore(b)?a:b);
         },
         max: function(...params){
             if(params.length === 1&& isArray(params[0])){
                 params = params[0];
+            }
+            if(!params.length){
+                return datex(new Date(''));
             }
             params = params.map(time=>datex(time));
             return params.reduce((a,b)=>a.isAfter(b)?a:b);

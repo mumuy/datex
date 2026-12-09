@@ -63,10 +63,7 @@ export default function(datex,proto){
 
     proto.onInit(function(...argu){
         let params = argu.slice(0);
-        let hasMatch = false;
 
-        const timezone = proto.getTimezone();
-  
         if(params.length&&params[0]){
             if(params.length==1){
                 let param = params[0];
@@ -74,16 +71,18 @@ export default function(datex,proto){
                     if(isString(param)){
                         let matchs = param.match(/(\d{1,4})[\-\/](\d{1,2})[\-\/](\d{1,2})([\sT](\d{1,2})?:(\d{1,2})?(:(\d{1,2}))?(\.(\d{1,9}))?)?([+-]\d{2}:\d{2})\[[a-zA-Z\-\/_]+\]/);
                         if(matchs&&Temporal?.ZonedDateTime){
-                            const zonedDateTime = Temporal.ZonedDateTime.from(param);
-                            this._date = new Date(zonedDateTime.epochMilliseconds);
-                            this._timezone = zonedDateTime.timeZoneId;
-                            this._offset = (zonedDateTime.offsetNanoseconds - zonedDateTime.withTimeZone(timezone).offsetNanoseconds)/1000000;
-                            hasMatch = true;
+                            try{
+                                const zonedDateTime = Temporal.ZonedDateTime.from(param);
+                                // 旧版提案实现无 timeZoneId,回退到 timeZone 对象字符串
+                                const zoneId = zonedDateTime.timeZoneId ?? String(zonedDateTime.timeZone);
+                                this._date = new Date(zonedDateTime.epochMilliseconds);
+                                this._timezone = zoneId;
+                                this._offset = zonedDateTime.offsetNanoseconds/1e6 + this._date.getTimezoneOffset()*60000;
+                            }catch(e){}    // 非法时区名等,保留 parse 结果
                         }
                     }else if(isInstant(param)){
                         const instant = param;
                         this._date = new Date(instant.epochMilliseconds);
-                        hasMatch = true;
                     }else{
                         if(isPlainYearMonth(param)){
                             const PlainYearMonth = param;
@@ -108,19 +107,15 @@ export default function(datex,proto){
                         }
                         if(isZonedDateTime(param)){
                             const zonedDateTime = param;
+                            const zoneId = zonedDateTime.timeZoneId ?? String(zonedDateTime.timeZone);
                             this._date = new Date(zonedDateTime.epochMilliseconds);
-                            this._timezone = zonedDateTime.timeZoneId;
-                            this._offset = (zonedDateTime.offsetNanoseconds - zonedDateTime.withTimeZone(this._timezone).offsetNanoseconds)/1000000;
-                            hasMatch = true;
+                            this._timezone = zoneId;
+                            this._offset = zonedDateTime.offsetNanoseconds/1e6 + this._date.getTimezoneOffset()*60000;
                         }
                     }
                 }
             }
         }
-        if(hasMatch){
-            if(this._offset){
-                this._date.setTime(this._date.getTime()-this._offset);
-            }
-        }
+        // 匹配成功时 _date 已是绝对时间戳,_offset 为目标时区相对本地的偏移,无需再修正
     });
 }

@@ -15,7 +15,9 @@ export default function(datex,proto){
                 return that;
             }else if(unit=='week'){
                 let $ = that.toObject();
-                return datex($.year,$.month,$.day-$.week,0,0,0,0);
+                // day-week 可能越界,先由 Date 归一化再取分量,避免被字段校验判为无效
+                let D = new Date($.year,$.month-1,$.day-$.week);
+                return datex(D.getFullYear(),D.getMonth()+1,D.getDate(),0,0,0,0);
             }else{
                 let index = periodKey.indexOf(unit)+1;
                 let initSet = periodValue.slice(index);

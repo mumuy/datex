@@ -12,7 +12,7 @@ export default function(datex,proto){
     const isSupportTemporal = typeof Temporal !== 'undefined';
 
     // 时区支持
-    const supportedTimezones = typeof Intl!='undefined'?Intl.supportedValuesOf('timeZone'):[];
+    const supportedTimezones = typeof Intl!='undefined'&&Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[];
     // 实现 PHP7.4 时区代码向 Javascript 时区代码兼容
     // 时区标准化映射: 旧标准->新标准
     const timezoneStrictMap = {
@@ -199,12 +199,14 @@ export default function(datex,proto){
                     }
                 }
             }
-            if(this.isValid()){
+            // 仅墙钟输入需要偏移修正;时间戳/Date/实例/带时区字符串是绝对时间
+            if(this._walltime&&this.isValid()){
                 if(this._offset){
                     this._date.setTime(this._date.getTime()-this._offset);
                 }
             }
         }
+        delete this._walltime;    // 标记消费完毕,时间戳已固定,实例上不再保留
     });
 
     // 重写
@@ -214,27 +216,26 @@ export default function(datex,proto){
         // 此方法重写 toObject,toArray,set,change,get,format 等方法的时间显示
         toObject(){
             const timestamp = this.getTime();
-            let that = this.clone();
-            that._date.setTime(timestamp+that._offset);
-            const temp = toObject.bind(that)();
+            const temp = toObject.call({_date:new Date(timestamp+this._offset)});
             temp['timezone'] = this._timezone;
             temp['timestamp'] = timestamp;
             return temp;
         },
         set(unit,value){
             const timestamp = this.getTime();
-            let that = this.clone();
-            if(unit!='timestamp'){   // 只计算设过程中的差异量
+            if(unit!='timestamp'){   // 只计算设置过程中的差异量
                 const that_timestamp = timestamp+this._offset;
+                let that = this.clone();
                 that._date.setTime(that_timestamp);
-                that = set.bind(that)(unit,value);
+                that._offset = 0;    // 已处于显示时间,避免 toObject 二次偏移
+                set.bind(that)(unit,value);
                 const duration = that.getTime() - that_timestamp;
-                that._date.setTime(timestamp + duration);
+                this._date.setTime(timestamp + duration);
             }else{
-                that = set.bind(that)(unit,value);
+                this._date.setTime(value);
             }
-            that._offset = getTimezoneOffset(that._date,that._timezone);
-            return that;
+            this._offset = getTimezoneOffset(this._date,this._timezone);
+            return this;
         }
     });
 };
