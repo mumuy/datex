@@ -28,6 +28,9 @@ jobs:
         # @rollup/plugin-babel 的 peer 仍声明 @babel/core ^7，与本仓库的 Babel 8 冲突
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Test
+        # 原有用例以 UTC+8 为基准，CI 默认 UTC 会偏移
+        env:
+          TZ: Asia/Shanghai
         run: npm test
       - name: Build dist
         run: npm run build
