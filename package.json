@@ -43,8 +43,9 @@
     },
     "scripts": {
         "test": "node test/index.js",
-        "build": "rollup -c && npm run test",
-        "watch": "rollup -wc"
+        "build": "rollup -c",
+        "watch": "rollup -wc",
+        "prepare": "npm run build"
     },
     "homepage": "https://passer-by.com/datex/",
     "directories": {
